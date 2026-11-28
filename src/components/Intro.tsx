@@ -1,7 +1,6 @@
 import { useEffect, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useI18n } from "@/i18n";
-import { heroShots } from "@/data/heroShots";
 
 const colors = [
   "hsl(var(--brand-brown))",
@@ -70,43 +69,8 @@ function Shape({ kind, color }: { kind: Drop["kind"]; color: string }) {
 export function Intro({ onOpening, onDone }: { onOpening?: () => void; onDone: () => void }) {
   const { t } = useI18n();
   const [drops] = useState(makeJar);
-  const [loaded, setLoaded] = useState(0);
   const [percent, setPercent] = useState(0);
   const [open, setOpen] = useState(false);
-
-  useEffect(() => {
-    const sources = heroShots.map((shot) => shot.src);
-    let done = 0;
-    const mark = () => {
-      done += 1;
-      setLoaded(Math.round((done / sources.length) * 100));
-    };
-    const images = sources.map((src) => {
-      const image = new Image();
-      image.onload = mark;
-      image.onerror = mark;
-      image.src = src;
-      return image;
-    });
-    return () => {
-      images.forEach((image) => {
-        image.onload = null;
-        image.onerror = null;
-      });
-    };
-  }, []);
-
-  useEffect(() => {
-    if (percent >= loaded) return;
-    const step = window.setTimeout(
-      () =>
-        setPercent((current) =>
-          Math.min(loaded, current + Math.max(2, Math.ceil((loaded - current) * 0.35))),
-        ),
-      24,
-    );
-    return () => window.clearTimeout(step);
-  }, [percent, loaded]);
 
   useEffect(() => {
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -114,6 +78,19 @@ export function Intro({ onOpening, onDone }: { onOpening?: () => void; onDone: (
       onDone();
       return;
     }
+    const started = performance.now();
+    const duration = 700;
+    let frame = 0;
+    const tick = (now: number) => {
+      const next = Math.min(100, Math.round(((now - started) / duration) * 100));
+      setPercent(next);
+      if (next < 100) frame = requestAnimationFrame(tick);
+    };
+    frame = requestAnimationFrame(tick);
+    return () => cancelAnimationFrame(frame);
+  }, [onDone]);
+
+  useEffect(() => {
     if (percent < 100) return;
     const reveal = window.setTimeout(() => {
       setOpen(true);
@@ -152,7 +129,7 @@ export function Intro({ onOpening, onDone }: { onOpening?: () => void; onDone: (
         </span>
       ))}
       <span className="absolute left-1/2 top-1/2 z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center rounded-full bg-background/85 px-10 py-8">
-        <img src="/logos/Lasca-1.svg" alt="" className="h-14 w-auto md:h-20" />
+        <img src="/logos/Lasca-1.svg" alt="" width={120} height={56} className="h-14 w-auto md:h-20" />
         <span className="mt-5 font-display text-6xl tabular-nums leading-none text-brand-brown md:text-8xl">
           {percent}%
         </span>

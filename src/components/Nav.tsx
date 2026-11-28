@@ -1,13 +1,32 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { cn } from "@/lib/utils";
 import { useI18n, type Lang } from "@/i18n";
 
 export function Nav({ logoVisible = true }: { logoVisible?: boolean }) {
   const [open, setOpen] = useState(false);
+  const headerRef = useRef<HTMLElement>(null);
   const { lang, setLang, t } = useI18n();
 
+  useEffect(() => {
+    if (!open) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === "Escape") setOpen(false);
+    };
+    const onPointerDown = (e: PointerEvent) => {
+      if (headerRef.current && !headerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    };
+    window.addEventListener("keydown", onKeyDown);
+    window.addEventListener("pointerdown", onPointerDown);
+    return () => {
+      window.removeEventListener("keydown", onKeyDown);
+      window.removeEventListener("pointerdown", onPointerDown);
+    };
+  }, [open]);
+
   return (
-    <header className="pointer-events-none fixed inset-x-0 top-0 z-50">
+    <header ref={headerRef} className="pointer-events-none fixed inset-x-0 top-0 z-50">
       <div className="flex h-20 items-center justify-between px-3 md:h-24 md:px-8">
         <div className="pointer-events-auto flex items-center gap-1">
           {(["pt", "en"] as Lang[]).map((code) => (
@@ -15,9 +34,11 @@ export function Nav({ logoVisible = true }: { logoVisible?: boolean }) {
               key={code}
               type="button"
               aria-pressed={lang === code}
+              aria-label={code === "pt" ? "PT, Português" : "EN, English"}
+              lang={code}
               onClick={() => setLang(code)}
               className={cn(
-                "grid h-9 w-9 place-items-center rounded-full text-[11px] font-medium uppercase tracking-wide",
+                "grid h-10 w-10 place-items-center rounded-full text-[11px] font-medium uppercase tracking-wide focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-brown",
                 lang === code ? "bg-brand-brown text-background" : "text-brand-brown"
               )}
             >
@@ -28,6 +49,7 @@ export function Nav({ logoVisible = true }: { logoVisible?: boolean }) {
         <a
           href="#top"
           aria-label={t.home}
+          onClick={() => setOpen(false)}
           className={cn(
             "pointer-events-auto transition-opacity duration-500",
             logoVisible ? "opacity-100" : "opacity-0"

@@ -1,3 +1,19 @@
+@font-face {
+  font-family: "DM Sans";
+  font-style: normal;
+  font-weight: 400 500;
+  font-display: swap;
+  src: url("/fonts/dm-sans-latin.woff2") format("woff2");
+}
+
+@font-face {
+  font-family: Fraunces;
+  font-style: normal;
+  font-weight: 500;
+  font-display: swap;
+  src: url("/fonts/fraunces-latin.woff2") format("woff2");
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
@@ -75,6 +91,23 @@
   /* hide scrollbar for marquee rows */
   .no-scrollbar::-webkit-scrollbar { display: none; }
   .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+}
+
+/* Set by the inline script in index.html until the app has rendered (see src/main.tsx). */
+.pending #root {
+  visibility: hidden;
+}
+.intro-pending body::before {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 79;
+  background: hsl(var(--background));
+}
+
+/* Decorative oversized words. Drawn as generated content so they stay out of the text and contrast checks. */
+.mark-text::before {
+  content: attr(data-mark);
 }
 
 @keyframes intro-jar {

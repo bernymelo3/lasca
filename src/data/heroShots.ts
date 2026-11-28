@@ -76,7 +76,7 @@ export const heroShots: HeroShot[] = [
     mdWidth: "28vw",
     rotate: -12,
     shift: 48,
-    phone: { top: "78%", left: "46%", width: "48vw" },
+    phone: { top: "72%", left: "46%", width: "48vw" },
   },
   {
     id: "brownie",
@@ -92,20 +92,3 @@ export const heroShots: HeroShot[] = [
     phone: { top: "52%", left: "48%", width: "46vw" },
   },
 ];
-
-export function shotPose(shot: HeroShot, phone: boolean) {
-  if (phone) {
-    return {
-      top: shot.phone.top,
-      left: shot.phone.left,
-      width: shot.phone.width,
-      rotate: shot.rotate * 0.45,
-    };
-  }
-  return {
-    top: shot.top,
-    left: shot.left,
-    width: shot.mdWidth,
-    rotate: shot.rotate,
-  };
-}

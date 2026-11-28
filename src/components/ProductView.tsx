@@ -1,21 +1,24 @@
-import { useEffect, useRef, useState, type Ref } from "react";
+import { useEffect, useLayoutEffect, useRef, useState, type Ref } from "react";
 import { products, type Product } from "@/data/products";
 import { cn } from "@/lib/utils";
-import { preferredAlphaKind } from "@/lib/alphaVideo";
+import { useAlphaKind } from "@/lib/alphaVideo";
 import { LoopCutout } from "@/components/LoopCutout";
 import { useI18n } from "@/i18n";
+import { storageSet } from "@/lib/storage";
+import { heroSrcSet, thumbSizes } from "@/lib/images";
 
 function scrollToTop() {
   const root = document.documentElement;
   const previous = root.style.scrollBehavior;
   root.style.scrollBehavior = "auto";
   root.scrollTop = 0;
+  document.body.scrollTop = 0;
   root.style.scrollBehavior = previous;
 }
 
 export function ProductView({ product }: { product: Product }) {
   const { t, localize } = useI18n();
-  const motion = preferredAlphaKind();
+  const motion = useAlphaKind();
   const view = localize(product);
   const imgRef = useRef<HTMLElement>(null);
   const [sizeIndex, setSizeIndex] = useState(0);
@@ -25,18 +28,9 @@ export function ProductView({ product }: { product: Product }) {
   useEffect(() => {
     setSizeIndex(0);
     scrollToTop();
-    const previousTitle = document.title;
-    document.title = `${view.name} — Lasca`;
-    const metaDesc = document.querySelector('meta[name="description"]');
-    const previousDesc = metaDesc?.getAttribute("content") ?? null;
-    if (metaDesc) metaDesc.setAttribute("content", `${view.name} — ${view.lead}`);
-    return () => {
-      document.title = previousTitle;
-      if (metaDesc && previousDesc !== null) metaDesc.setAttribute("content", previousDesc);
-    };
-  }, [product, view.name, view.lead]);
+  }, [product.id]);
 
-  useEffect(() => {
+  useLayoutEffect(() => {
     const img = imgRef.current;
     if (!img) return;
     const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -73,16 +67,18 @@ export function ProductView({ product }: { product: Product }) {
   return (
     <article>
       <div className="relative h-[150vh] md:h-[165vh]">
-        <div className="sticky top-0 h-screen overflow-hidden bg-background">
-          <h1 className="pointer-events-none absolute left-1/2 top-[12%] w-[92vw] -translate-x-1/2 text-center font-display text-[13vw] font-medium leading-[0.82] tracking-[-0.05em] text-brand-brown sm:text-[15vw] md:top-[14%] md:text-[11vw]">
+        <div className="sticky top-0 h-screen overflow-hidden bg-background supports-[height:100svh]:h-[100svh]">
+          <h1 className="pointer-events-none absolute left-1/2 top-[max(5.5rem,12%)] w-[92vw] -translate-x-1/2 text-center font-display text-[11vw] font-medium leading-[0.82] tracking-[-0.05em] text-brand-brown sm:text-[11vw] md:top-[max(6.5rem,14%)] md:text-[10vw]">
             {view.lines.map((line) => (
-              <span key={line} className="block">
+              <span key={line} className="block whitespace-nowrap">
                 {line}
               </span>
             ))}
-            <span className="mt-3 block font-sans text-xs font-normal uppercase tracking-[0.28em] text-brand-brown/60 md:hidden">
-              {view.category}
-            </span>
+            {!view.lines.join(" ").toLowerCase().includes(view.category.toLowerCase()) && (
+              <span className="mt-3 block font-sans text-xs font-normal uppercase tracking-[0.28em] text-brand-brown/85 md:hidden">
+                {view.category}
+              </span>
+            )}
           </h1>
           <p className="absolute left-8 top-[48%] hidden font-display text-3xl text-brand-brown md:block lg:left-16 lg:text-4xl">
             {view.category}
@@ -96,24 +92,28 @@ export function ProductView({ product }: { product: Product }) {
           {product.video && motion ? (
             <div
               ref={imgRef as Ref<HTMLDivElement>}
-              className="cutout-shadow absolute left-1/2 top-[46%] z-10 w-[min(78vw,420px)] md:top-[42%] md:w-[min(86vw,560px)] md:drop-shadow-[0_34px_28px_rgba(40,24,14,0.32)]"
+              className="cutout-shadow absolute left-1/2 top-[46%] z-10 w-[min(78vw,420px)] will-change-transform md:top-[42%] md:w-[min(86vw,560px)] md:drop-shadow-[0_34px_28px_rgba(40,24,14,0.32)]"
             >
               <LoopCutout
+                key={product.id}
                 webm={product.video}
                 poster={product.image}
                 kind={motion}
                 width={product.width}
                 height={product.height}
                 className="relative block w-full"
+                sizes="(max-width: 767px) min(78vw, 420px), 560px"
               />
             </div>
           ) : (
             <img
               ref={imgRef as Ref<HTMLImageElement>}
               src={product.image}
+              srcSet={heroSrcSet(product.image)}
+              sizes="(max-width: 767px) min(78vw, 420px), 560px"
               alt={view.name}
-              width={product.width}
-              height={product.height}
+              width={960}
+              height={640}
               draggable={false}
               className={cn(
                 "absolute left-1/2 top-[46%] z-10 w-[min(78vw,420px)] md:top-[42%] md:w-[min(86vw,560px)]",
@@ -133,12 +133,12 @@ export function ProductView({ product }: { product: Product }) {
 
         <div className="mt-16 grid gap-10 border-t border-brand-brown/15 pt-8 md:grid-cols-3">
           <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-brand-brown/55">{t.serve}</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-brand-brown/85">{t.serve}</p>
             <p className="mt-3 text-base leading-relaxed text-foreground/80">{view.serve}</p>
           </div>
 
           <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-brand-brown/55">{t.sizes}</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-brand-brown/85">{t.sizes}</p>
             <div className="mt-4 flex flex-wrap gap-2">
               {product.sizes.map((option, index) => (
                 <button
@@ -160,12 +160,12 @@ export function ProductView({ product }: { product: Product }) {
           </div>
 
           <div>
-            <p className="text-xs uppercase tracking-[0.22em] text-brand-brown/55">{t.price}</p>
+            <p className="text-xs uppercase tracking-[0.22em] text-brand-brown/85">{t.price}</p>
             <p className="mt-2 font-display text-6xl leading-none text-brand-brown">{size.price}€</p>
             <a
               href="#contacto"
               onClick={() => {
-                sessionStorage.setItem("lasca-pedido", `${view.name}, ${size.label} — ${size.price}€`);
+                storageSet(sessionStorage, "lasca-pedido", `${view.name}, ${size.label} — ${size.price}€`);
               }}
               className="mt-5 inline-flex min-h-11 items-center rounded-full bg-brand-brown px-5 py-3 text-sm text-background focus-visible:outline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-brown"
             >
@@ -190,9 +190,11 @@ export function ProductView({ product }: { product: Product }) {
               >
                 <img
                   src={item.image}
+                  srcSet={heroSrcSet(item.image)}
+                  sizes={thumbSizes}
                   alt={other.name}
-                  width={item.width}
-                  height={item.height}
+                  width={960}
+                  height={640}
                   loading="lazy"
                   decoding="async"
                   className={cn(
@@ -202,7 +204,7 @@ export function ProductView({ product }: { product: Product }) {
                   style={{ transform: `rotate(${item.rotate}deg)` }}
                 />
                 <span className="mt-3 block font-display text-2xl leading-none text-brand-brown">{other.name}</span>
-                <span className="mt-1 block text-sm text-foreground/60">
+                <span className="mt-1 block text-sm text-foreground/75">
                   {item.sizes.length > 1 ? `${t.from} ${item.sizes[0].price}€` : `${item.sizes[0].price}€`}
                 </span>
               </a>

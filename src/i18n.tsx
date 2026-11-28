@@ -1,5 +1,6 @@
 import { createContext, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import type { Product } from "@/data/products";
+import { storageGet, storageSet } from "@/lib/storage";
 
 export type Lang = "pt" | "en";
 
@@ -118,12 +119,13 @@ const ui = {
     storyAlt: "Salame Lasca cortado à mão",
     stats: [
       { k: "100%", v: "feito à mão" },
-      { k: "4", v: "sabores" },
+      { k: "6", v: "receitas" },
       { k: "0", v: "conservantes" },
     ],
     flavors: "Sabores",
     care: "Feito à mão  ·  Bolacha  ·  Manteiga  ·  Pistácio  ·  Sem pressa  ·  ",
     careLabel: "Como fazemos",
+    orderMark: "Pede",
     orderKicker: "Encomendar",
     orderTitle: "Peça a sua lasca.",
     orderBody:
@@ -135,10 +137,14 @@ const ui = {
     email: "Email",
     emailPh: "o seu email",
     request: "Pedido",
-    requestPh: "2 rolos de pistácio e 1 clássico…",
+    requestPh: "2 rolos de pistácio e 1 de chocolate…",
     send: "Enviar pedido",
+    mailOpened: "Abrimos a aplicação de email com o pedido. Se nada acontecer, escreve para hi@lasca.pt.",
+    description:
+      "Lasca — salame de chocolate artesanal cortado à fatia, tarte basca e brownie feitos à mão. Pistáchio, manteiga de amendoim, chocolate preto com avelã e chocolate branco.",
     mailSubject: "Encomenda Lasca",
     footer: "Salame artesanal, cortado à fatia.",
+    builtBy: "Feito por",
     privacy: {
       bar: "Sem cookies de rastreio. Neste aparelho fica só o idioma e, durante a visita, o rascunho do pedido.",
       ok: "Percebi",
@@ -156,11 +162,11 @@ const ui = {
         },
         {
           h: "Neste aparelho",
-          p: "Não há cookies de publicidade nem de medição de audiência, por isso não pedimos autorização para rastrear. Guardamos o idioma que escolheu, a nota de que esta informação já foi lida, e — só enquanto a página está aberta — que a introdução já passou e o texto do pedido. Pode apagar isto nas definições do browser.",
+          p: "Não há cookies de publicidade nem de medição de audiência, por isso não pedimos autorização para rastrear. Guardamos o idioma que escolheu, a nota de que esta informação já foi lida, e — só enquanto a página está aberta — que a introdução já passou e o rascunho do pedido (nome, telemóvel, email e mensagem). Pode apagar isto nas definições do browser.",
         },
         {
           h: "Letras e direitos",
-          p: "As fontes são pedidas à Google, que pode receber o seu endereço IP para as entregar. Pode pedir acesso, retificação, apagamento, limitação ou oposição, e apresentar reclamação à CNPD, em cnpd.pt.",
+          p: "As letras vêm com o próprio site. Pode pedir acesso, retificação, apagamento, limitação ou oposição, e apresentar reclamação à CNPD, em cnpd.pt.",
         },
       ],
     },
@@ -196,12 +202,13 @@ const ui = {
     storyAlt: "Lasca salame sliced by hand",
     stats: [
       { k: "100%", v: "made by hand" },
-      { k: "4", v: "flavours" },
+      { k: "6", v: "recipes" },
       { k: "0", v: "preservatives" },
     ],
     flavors: "Flavours",
     care: "Made by hand  ·  Biscuit  ·  Butter  ·  Pistachio  ·  Unhurried  ·  ",
     careLabel: "How we make it",
+    orderMark: "Order",
     orderKicker: "Order",
     orderTitle: "Ask for your slice.",
     orderBody: "Orders by message, for pickup or delivery. Tell us the flavour and the quantity — we take care of the rest.",
@@ -212,12 +219,16 @@ const ui = {
     email: "Email",
     emailPh: "your email",
     request: "Order",
-    requestPh: "2 pistachio rolls and 1 classic…",
+    requestPh: "2 pistachio rolls and 1 chocolate…",
     send: "Send order",
+    mailOpened: "We opened your email app with the order. If nothing happens, write to hi@lasca.pt.",
+    description:
+      "Lasca — handmade chocolate salame cut into slices, Basque tart and brownie. Pistachio, peanut butter, dark chocolate with hazelnut and white chocolate.",
     mailSubject: "Lasca order",
     footer: "Artisan salame, cut into a slice.",
+    builtBy: "Built by",
     privacy: {
-      bar: "We do not use advertising or analytics cookies. On this device we only keep the language and, during the visit, the order draft.",
+      bar: "No tracking cookies. This device only keeps the language and, during the visit, the order draft.",
       ok: "Got it",
       more: "Your data",
       title: "Your data",
@@ -233,11 +244,11 @@ const ui = {
         },
         {
           h: "On this device",
-          p: "There are no advertising or analytics cookies, so we do not ask permission to track you. We keep the language you chose, the note that you have read this, and — only while the tab is open — that the intro has played and the order draft. You can clear this in your browser settings.",
+          p: "There are no advertising or analytics cookies, so we do not ask permission to track you. We keep the language you chose, the note that you have read this, and — only while the tab is open — that the intro has played and the order draft (name, phone, email and message). You can clear this in your browser settings.",
         },
         {
           h: "Type and your rights",
-          p: "The typefaces are requested from Google, which may receive your IP address in order to deliver them. You can ask for access, correction, deletion, restriction or to object, and you can complain to the Portuguese data authority, CNPD, at cnpd.pt.",
+          p: "The typefaces ship with the site. You can ask for access, correction, deletion, restriction or to object, and you can complain to the Portuguese data authority, CNPD, at cnpd.pt.",
         },
       ],
     },
@@ -266,21 +277,37 @@ type I18nValue = {
 const I18nContext = createContext<I18nValue | null>(null);
 
 function readLang(): Lang {
-  const saved = localStorage.getItem("lasca-lang");
-  return saved === "en" ? "en" : "pt";
+  if (typeof window === "undefined") return "pt";
+  return storageGet(localStorage, "lasca-lang") === "en" ? "en" : "pt";
+}
+
+function productIdFromHash() {
+  return window.location.hash.match(/^#produto\/([\w-]+)$/)?.[1];
 }
 
 export function I18nProvider({ children }: { children: ReactNode }) {
   const [lang, setLangState] = useState<Lang>(readLang);
 
   const setLang = (next: Lang) => {
-    localStorage.setItem("lasca-lang", next);
+    storageSet(localStorage, "lasca-lang", next);
     setLangState(next);
   };
 
   useEffect(() => {
-    document.documentElement.lang = lang === "en" ? "en" : "pt";
-    document.title = ui[lang].title;
+    const apply = () => {
+      document.documentElement.lang = lang === "en" ? "en" : "pt";
+      const copy = ui[lang];
+      const id = productIdFromHash();
+      const product = id ? products[lang][id] : undefined;
+      document.title = product ? `${product.name} — Lasca` : copy.title;
+      document.querySelector('meta[name="description"]')?.setAttribute(
+        "content",
+        product ? `${product.name} — ${product.lead}` : copy.description,
+      );
+    };
+    apply();
+    window.addEventListener("hashchange", apply);
+    return () => window.removeEventListener("hashchange", apply);
   }, [lang]);
 
   const value = useMemo<I18nValue>(() => {

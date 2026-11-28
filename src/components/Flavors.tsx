@@ -1,13 +1,14 @@
 import type { CSSProperties } from "react";
 import { products } from "@/data/products";
 import { cn } from "@/lib/utils";
-import { preferredAlphaKind } from "@/lib/alphaVideo";
+import { useAlphaKind } from "@/lib/alphaVideo";
 import { LoopCutout } from "@/components/LoopCutout";
 import { useI18n } from "@/i18n";
+import { flavorSizes, heroSrcSet } from "@/lib/images";
 
 export function Flavors() {
   const { t, localize } = useI18n();
-  const motion = preferredAlphaKind();
+  const motion = useAlphaKind();
   return (
     <section id="sabores" className="relative overflow-hidden bg-background pb-8 pt-24 md:pt-16">
       <h2 className="px-5 font-display text-[15vw] font-medium leading-[0.85] tracking-[-0.05em] text-brand-brown md:px-10 md:text-[22vw]">
@@ -27,7 +28,7 @@ export function Flavors() {
               <div className="flex min-h-[22rem] flex-col justify-center md:block md:h-full md:min-h-0">
               <h3
                 className={cn(
-                  "relative z-0 max-w-full font-display text-[12vw] font-medium leading-[0.82] tracking-[-0.05em] text-brand-brown md:absolute md:top-1/2 md:w-[70vw] md:-translate-y-1/2 md:text-[8.5vw]",
+                  "relative z-0 max-w-full font-display text-[11vw] font-medium leading-[0.82] tracking-[-0.05em] text-brand-brown md:absolute md:top-1/2 md:w-[70vw] md:-translate-y-1/2 md:text-[8vw]",
                   flip ? "md:right-10 md:text-right" : "md:left-10"
                 )}
               >
@@ -38,7 +39,7 @@ export function Flavors() {
                 ))}
                 <span
                   className={cn(
-                    "mt-3 flex w-fit max-w-full flex-wrap gap-x-3 gap-y-1 font-sans text-[13px] font-normal tracking-[0.14em] text-brand-brown/65 md:mt-4 md:text-sm md:tracking-[0.16em]",
+                    "mt-3 flex w-fit max-w-full flex-wrap gap-x-3 gap-y-1 font-sans text-[13px] font-normal tracking-[0.14em] text-brand-brown/85 md:mt-4 md:text-sm md:tracking-[0.16em]",
                     flip && "md:ml-auto"
                   )}
                 >
@@ -65,9 +66,11 @@ export function Flavors() {
               ) : (
                 <img
                   src={product.image}
+                  srcSet={heroSrcSet(product.image)}
+                  sizes={flavorSizes}
                   alt=""
-                  width={product.width}
-                  height={product.height}
+                  width={960}
+                  height={640}
                   loading="lazy"
                   className={cn(
                     "pointer-events-none relative z-10 mx-auto mt-2 w-[70vw] max-w-[280px] rotate-[var(--spin)] md:absolute md:top-[46%] md:mx-0 md:mt-0 md:w-[46vw] md:max-w-none md:-translate-y-1/2",

@@ -18,12 +18,7 @@ export function PrivacyBar() {
 
   useEffect(() => {
     const update = () => {
-      const hero = document.getElementById("top");
-      if (!hero) {
-        setPastHero(true);
-        return;
-      }
-      setPastHero(hero.getBoundingClientRect().bottom < window.innerHeight * 0.72);
+      setPastHero(window.scrollY > window.innerHeight * 0.45);
     };
     update();
     window.addEventListener("scroll", update, { passive: true });
@@ -75,7 +70,7 @@ export function PrivacySection() {
   return (
     <section className="min-h-screen bg-background px-4 pb-16 pt-28 md:px-10 md:pb-24 md:pt-32">
       <div className="mx-auto max-w-3xl">
-        <a href="#top" className="text-xs uppercase tracking-[0.18em] text-brand-brown/60 hover:text-brand-brown">
+        <a href="#top" className="text-xs uppercase tracking-[0.18em] text-brand-brown/85 hover:text-brand-brown">
           {t.back}
         </a>
         <h2 className="mt-6 font-display text-5xl leading-none text-brand-brown md:text-6xl">{t.privacy.title}</h2>
@@ -83,7 +78,7 @@ export function PrivacySection() {
         <div className="mt-10 divide-y divide-brand-brown/15 border-t border-brand-brown/15">
           {t.privacy.blocks.map((block) => (
             <div key={block.h} className="grid gap-2 py-6 md:grid-cols-[9rem_1fr] md:gap-8">
-              <h3 className="text-xs uppercase tracking-[0.18em] text-brand-brown/60">{block.h}</h3>
+              <h3 className="text-xs uppercase tracking-[0.18em] text-brand-brown/85">{block.h}</h3>
               <p className="text-[15px] leading-relaxed text-foreground/80">{block.p}</p>
             </div>
           ))}

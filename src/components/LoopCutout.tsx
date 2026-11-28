@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState, type CSSProperties } from "react";
 import { alphaVideoSrc, type AlphaKind } from "@/lib/alphaVideo";
+import { flavorSizes, heroSrcSet } from "@/lib/images";
 
 type Props = {
   webm: string;
@@ -9,11 +10,13 @@ type Props = {
   style?: CSSProperties;
   width?: number;
   height?: number;
+  sizes?: string;
 };
 
-export function LoopCutout({ webm, poster, kind, className, style, width, height }: Props) {
+export function LoopCutout({ webm, poster, kind, className, style, width, height, sizes = flavorSizes }: Props) {
   const wrapRef = useRef<HTMLSpanElement>(null);
   const videoRef = useRef<HTMLVideoElement>(null);
+  const visibleRef = useRef(false);
   const [active, setActive] = useState(false);
   const [playing, setPlaying] = useState(false);
 
@@ -33,6 +36,7 @@ export function LoopCutout({ webm, poster, kind, className, style, width, height
     const observer = new IntersectionObserver(
       ([entry]) => {
         visible = entry.isIntersecting;
+        visibleRef.current = visible;
         if (visible) {
           setActive(true);
           play();
@@ -53,6 +57,8 @@ export function LoopCutout({ webm, poster, kind, className, style, width, height
       {!playing && (
         <img
           src={poster}
+          srcSet={heroSrcSet(poster)}
+          sizes={sizes}
           alt=""
           width={width}
           height={height}
@@ -74,6 +80,7 @@ export function LoopCutout({ webm, poster, kind, className, style, width, height
           width={width}
           height={height}
           onLoadedData={(e) => {
+            if (!visibleRef.current) return;
             const video = e.currentTarget;
             video.defaultMuted = true;
             video.muted = true;
